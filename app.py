@@ -484,8 +484,17 @@ falhou = False
 rolar_ate_laudo = False
 if clicou:
     texto = st.session_state.mensagem.strip()
+    arquivo = st.session_state.get("upload_print")
+    if not texto and arquivo is not None and ocr_ok():
+        # Campo vazio mas há um print enviado (ex.: o campo foi limpo depois do upload): lê o print agora.
+        imagem = arquivo.getvalue()
+        texto = (ocr.extrair_texto(imagem) or "").strip()
+        if texto:
+            st.session_state.update(origem_print=arquivo.name, print_bytes=imagem, texto_ocr=texto, aviso_print="")
     if not texto:
-        bloco('<div class="aviso">Cole uma mensagem antes de analisar.</div>', aviso_ph)
+        msg = ("Não foi possível ler texto no print enviado. Tente uma imagem mais nítida ou cole a mensagem."
+               if arquivo is not None else "Cole uma mensagem ou envie um print antes de analisar.")
+        bloco(f'<div class="aviso">{msg}</div>', aviso_ph)
     else:
         if not ok:
             aquecer.clear()
