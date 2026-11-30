@@ -46,7 +46,7 @@ KEEP_ALIVE = "30m"  # mantém o modelo carregado na memória durante o evento
 MAX_PASSOS = 4  # máximo de chamadas ao modelo no loop de ferramentas
 MAX_CARACTERES = 4000  # mensagens maiores são cortadas (protege a demo)
 LIMITE_CURTA = 8  # mensagens sem link com até 8 palavras são "curtas, sem contexto"
-PONTUACAO_PISO = 55  # piso: dinheiro + (urgência ou ameaça) -> no mínimo SUSPEITO 55
+PONTUACAO_PISO = 55  # piso: dinheiro + pressão, urgência + ameaça ou pedido de dados -> no mínimo SUSPEITO 55
 
 # Mesmas opções em TODAS as chamadas: mudar num_ctx força o Ollama a recarregar o modelo.
 OPCOES = {"temperature": 0, "seed": 42, "num_ctx": 4096}
@@ -614,6 +614,14 @@ def analisar_stream(mensagem: str) -> Iterator[dict]:
             "dinheiro + urgência/ameaça",
             "Pedido de dinheiro com pressão",
             f"A mensagem envolve dinheiro ({', '.join(dinheiro[:2])}) e cria pressão ({', '.join(pressao[:2])})",
+        )
+    elif cat("urgencia") and cat("ameaca"):
+        termos_pressao = cat("urgencia")[:1] + cat("ameaca")[:2]
+        piso = (
+            termos_pressao,
+            "urgência + ameaça",
+            "Ameaça com pressão de tempo",
+            f"A mensagem ameaça ({', '.join(cat('ameaca')[:2])}) e cria urgência ({cat('urgencia')[0]})",
         )
     else:
         gatilhos = cat("dados") + [t for t in cat("engenharia_social") if t not in encontrados.get("dados", set())]

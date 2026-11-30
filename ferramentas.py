@@ -46,6 +46,8 @@ DOMINIOS_OFICIAIS = {
     "serasa":        {"serasa.com.br", "serasaexperian.com.br"},
     "magalu":        {"magalu.com", "magazineluiza.com.br"},
     "whatsapp":      {"whatsapp.com", "wa.me"},
+    "c6":            {"c6bank.com.br", "c6bank.com"},
+    "c6bank":        {"c6bank.com.br", "c6bank.com"},
     "gov":           {"gov.br"},
     "receita":       {"gov.br"},
     "detran":        {"gov.br"},
@@ -62,6 +64,12 @@ SUFIXOS_COMPOSTOS = frozenset({
     "blog.br", "eco.br", "emp.br", "ind.br", "inf.br", "log.br", "tec.br",
     "co.uk", "com.ar", "com.mx", "com.pt",
 })
+
+# Palavras que golpistas colocam no domínio para parecer oficial.
+PALAVRAS_ISCA_DOMINIO = ("seguranca", "suporte", "atendimento", "cancelar",
+                         "cancelamento", "verificar", "verificacao", "atualizar",
+                         "atualizacao", "desbloqueio", "bloqueio",
+                         "regularizar", "estorno", "reembolso", "protecao")
 
 # Troca de caracteres usada em typosquatting (1t4u -> itau).
 _LEET = str.maketrans({"0": "o", "1": "i", "3": "e", "4": "a", "5": "s",
@@ -194,8 +202,14 @@ def analisar_link(url: str) -> dict:
         if tld in TLDS_INCOMUNS:
             motivos.append(f"Extensão de domínio incomum (.{tld}), muito usada em golpes")
 
-        for marca in _marcas_imitadas(host):
+        imitadas = _marcas_imitadas(host)
+        for marca in imitadas:
             motivos.append(f"Domínio cita '{marca}' mas não é um endereço oficial da marca")
+
+        compacto = re.sub(r"[.\-_]", "", _normalizar(host))
+        iscas = [p for p in PALAVRAS_ISCA_DOMINIO if p in compacto]
+        if iscas and not any(_host_e_oficial(host, m) for m in _marcas()):
+            motivos.append(f"Domínio usa palavra de isca ('{iscas[0]}') para parecer oficial")
 
     return {"url": original, "suspeito": bool(motivos), "motivos": motivos}
 
